@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#f3f3f3" />
+<meta name="mobile-web-app-capable" content="yes" />
+<title>FinFlow · 手机记账</title>
+<style>
+:root {
+  --bg: #f3f3f3;
+  --surface: #fbfbfb;
+  --surface-alt: #ececec;
+  --border: #e0e0e0;
+  --text: #1a1a1a;
+  --muted: #5c5c5c;
+  --accent: #0067c0;
+  --accent-hover: #005a9e;
+  --accent-soft: #e5eff9;
+  --accent-text: #005fb8;
+  --success: #0f7b0f;
+  --success-bg: #dff6dd;
+  --warning: #9d5d00;
+  --warning-bg: #fff4ce;
+  --danger: #c42b1c;
+  --danger-bg: #fde7e9;
+  --amber: #ca5010;
+  --r-card: 8px;
+  --r-ctrl: 6px;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Segoe UI Variable", "MiSans", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 14px;
+  padding-bottom: calc(74px + env(safe-area-inset-bottom));
+}
+
+/* 顶部 Fluent 导航栏 */
+.topbar {
+  position: sticky; top: 0; z-index: 20;
+  background: rgba(243, 243, 243, 0.92);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 16px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.brand { font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.brand-bar { width: 4px; height: 18px; border-radius: 2px; background: var(--accent); display: inline-block; }
+.month-pick {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-ctrl);
+  padding: 5px 10px; font-size: 13px; font-weight: 600; color: var(--text);
+}
+
+/* 内容区 */
+.container { max-width: 560px; margin: 0 auto; padding: 14px; }
+.page { display: none; }
+.page.active { display: block; animation: fadeIn .15s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* Fluent 卡片 */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  padding: 14px;
+  margin-bottom: 12px;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+}
+.card-title { font-size: 14px; font-weight: 700; margin: 0 0 10px; display: flex; justify-content: space-between; align-items: center; }
+
+/* 2x2 指标网格 */
+.kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.kpi {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card);
+  padding: 12px;
+}
+.kpi-label { font-size: 11.5px; color: var(--muted); }
+.kpi-val { font-size: 20px; font-weight: 700; margin: 4px 0 2px; letter-spacing: -0.3px; }
+.kpi-sub { font-size: 11px; color: var(--muted); }
+
+/* 提示横幅 */
+.banner {
+  padding: 10px 12px; border-radius: var(--r-ctrl); font-size: 12.5px; font-weight: 600;
+  margin-bottom: 12px; line-height: 1.45;
+}
+.banner.info { background: var(--accent-soft); color: var(--accent-text); }
+.banner.success { background: var(--success-bg); color: var(--success); }
+.banner.warning { background: var(--warning-bg); color: var(--warning); }
+.banner.danger { background: var(--danger-bg); color: var(--danger); }
+
+/* 分段切换（Fluent Pivot） */
+.seg {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+  background: var(--surface-alt); padding: 4px; border-radius: var(--r-card); margin-bottom: 12px;
+}
+.seg button {
+  border: none; background: transparent; color: var(--muted);
+  padding: 8px 4px; border-radius: var(--r-ctrl); font-size: 13px; font-weight: 600;
+}
+.seg button.active {
+  background: var(--surface); color: var(--accent-text);
+  box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+}
+
+/* 表单控件 */
+.form-row { margin-bottom: 10px; }
+.form-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+input, select {
+  width: 100%; background: #ffffff; border: 1px solid var(--border);
+  border-bottom: 1.5px solid #c6c6c6; border-radius: var(--r-ctrl);
+  padding: 9px 10px; font-size: 14px; color: var(--text); outline: none;
+}
+input:focus, select:focus { border-color: var(--accent); border-bottom-width: 2px; }
+
+/* 快捷金额胶囊 */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.chip {
+  background: var(--bg); border: 1px solid var(--border); border-radius: 99px;
+  padding: 4px 11px; font-size: 12px; color: var(--text); font-weight: 600;
+}
+.chip:active { background: var(--accent-soft); color: var(--accent-text); border-color: var(--accent); }
+
+/* 按钮 */
+.btn {
+  width: 100%; border: 1px solid var(--border); background: var(--surface);
+  color: var(--text); padding: 11px; border-radius: var(--r-ctrl);
+  font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.btn:active { opacity: 0.85; }
+.btn-primary { background: var(--accent); color: #fff; border: none; }
+.btn-amber { background: var(--amber); color: #fff; border: none; }
+.btn-danger-sm {
+  background: var(--danger-bg); color: var(--danger); border: none;
+  padding: 4px 9px; border-radius: 5px; font-size: 12px; font-weight: 600;
+}
+
+/* 进度条 */
+.prog-item { margin-bottom: 11px; }
+.prog-item:last-child { margin-bottom: 0; }
+.prog-head { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 4px; }
+.prog-track { height: 7px; background: #e4e4e4; border-radius: 4px; overflow: hidden; }
+.prog-fill { height: 100%; border-radius: 4px; transition: width .25s ease; }
+
+/* 流水列表 */
+.tx-list { list-style: none; margin: 0; padding: 0; }
+.tx-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 0; border-bottom: 1px solid #eeeeee; gap: 8px;
+}
+.tx-row:last-child { border-bottom: none; }
+.tx-main { font-weight: 600; font-size: 13.5px; }
+.tx-meta { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+.tx-right { text-align: right; display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.tx-amt { font-weight: 700; font-size: 14.5px; }
+.c-ok { color: var(--success); }
+.c-warn { color: var(--warning); }
+.c-bad { color: var(--danger); }
+.c-blue { color: var(--accent); }
+
+/* 底部 Fluent 导航栏 */
+.tabbar {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+  background: rgba(251, 251, 251, 0.94);
+  backdrop-filter: blur(16px);
+  border-top: 1px solid var(--border);
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+}
+.tab-btn {
+  border: none; background: transparent; color: var(--muted);
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 6px 4px; border-radius: 6px; font-size: 11px; font-weight: 600; position: relative;
+}
+.tab-btn .ico { font-size: 18px; line-height: 1; }
+.tab-btn.active { color: var(--accent-text); background: var(--accent-soft); }
+.tab-btn.active::before {
+  content: ""; position: absolute; top: 0; width: 22px; height: 3px;
+  border-radius: 0 0 3px 3px; background: var(--accent);
+}
+
+/* 简易弹窗提示 */
+.toast {
+  position: fixed; top: 64px; left: 50%; transform: translateX(-50%);
+  background: #1a1a1a; color: #fff; padding: 9px 16px; border-radius: 6px;
+  font-size: 13px; font-weight: 600; z-index: 99; opacity: 0; pointer-events: none;
+  transition: opacity .2s;
+}
+.toast.show { opacity: 0.94; }
+.empty { text-align: center; color: var(--muted); padding: 20px 0; font-size: 12.5px; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand"><span class="brand-bar"></span>FinFlow</div>
+  <input type="month" id="monthPicker" class="month-pick" />
+</div>
+
+<div class="container">
+  <!-- ================= 页 1：随手记一笔 ================= -->
+  <section id="page-record" class="page active">
+    <div id="quickBanner" class="banner info">加载中...</div>
+
+    <div class="seg" id="recordModeSeg">
+      <button class="active" data-mode="expense">日常消费</button>
+      <button data-mode="delivery">众包跑单</button>
+      <button data-mode="fun">下馆子核销</button>
+    </div>
+
+    <!-- 模式 A：日常消费 -->
+    <div id="form-expense" class="card">
+      <div class="form-2col">
+        <div><label>日期</label><input type="date" id="exDate" /></div>
+        <div><label>预算项</label><select id="exItem"></select></div>
+      </div>
+      <div class="form-row">
+        <label>花费金额 (¥)</label>
+        <input type="number" id="exAmt" step="0.1" inputmode="decimal" placeholder="输入金额" />
+        <div class="chips">
+          <span class="chip" onclick="setVal('exAmt',15)">¥15</span>
+          <span class="chip" onclick="setVal('exAmt',20)">¥20</span>
+          <span class="chip" onclick="setVal('exAmt',25)">¥25</span>
+          <span class="chip" onclick="setVal('exAmt',35)">¥35</span>
+          <span class="chip" onclick="setVal('exAmt',50)">¥50</span>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>备注（可选）</label>
+        <input type="text" id="exNote" placeholder="例如：午饭 / 买烟 / 淘宝补款" />
+      </div>
+      <button class="btn btn-primary" onclick="submitExpense()">＋ 记一笔日常消费</button>
+    </div>
+
+    <!-- 模式 B：众包跑单 -->
+    <div id="form-delivery" class="card" style="display:none;">
+      <div class="form-2col">
+        <div><label>日期</label><input type="date" id="dlDate" /></div>
+        <div>
+          <label>众包平台</label>
+          <select id="dlPlat">
+            <option value="美团众包">美团众包</option>
+            <option value="蜂鸟众包">蜂鸟众包</option>
+            <option value="其他众包">其他众包</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-2col">
+        <div><label>毛收入 (¥)</label><input type="number" id="dlGross" step="0.1" inputmode="decimal" value="50" /></div>
+        <div><label>保险/成本 (¥)</label><input type="number" id="dlCost" step="0.1" inputmode="decimal" value="3" /></div>
+      </div>
+      <div class="form-2col">
+        <div><label>跑单里程 (km)</label><input type="number" id="dlKm" step="0.5" inputmode="decimal" value="25" /></div>
+        <div><label>备注</label><input type="text" id="dlNote" placeholder="晚高峰/顺路单" /></div>
+      </div>
+      <div class="chips" style="margin-bottom:10px;">
+        <span class="chip" onclick="setVal('dlGross',40);setVal('dlKm',20)">小跑 ¥40/20km</span>
+        <span class="chip" onclick="setVal('dlGross',55);setVal('dlKm',28)">常规 ¥55/28km</span>
+        <span class="chip" onclick="setVal('dlGross',75);setVal('dlKm',36)">爆单 ¥75/36km</span>
+      </div>
+      <button class="btn btn-primary" onclick="submitDelivery()">＋ 录入众包跑单</button>
+    </div>
+
+    <!-- 模式 C：下馆子核销 -->
+    <div id="form-fun" class="card" style="display:none;">
+      <div class="form-2col">
+        <div><label>日期</label><input type="date" id="fnDate" /></div>
+        <div>
+          <label>享乐类型</label>
+          <select id="fnCat">
+            <option value="出去吃饭">出去吃饭</option>
+            <option value="网吧">网吧</option>
+            <option value="洗脚/按摩">洗脚/按摩</option>
+            <option value="宵夜/烧烤">宵夜/烧烤</option>
+            <option value="其他享乐">其他享乐</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>花费金额 (¥)</label>
+        <input type="number" id="fnAmt" step="0.1" inputmode="decimal" placeholder="输入金额" />
+        <div class="chips">
+          <span class="chip" onclick="setVal('fnAmt',30)">网吧 ¥30</span>
+          <span class="chip" onclick="setVal('fnAmt',60)">吃饭 ¥60</span>
+          <span class="chip" onclick="setVal('fnAmt',100)">洗脚 ¥100</span>
+          <span class="chip" onclick="setVal('fnAmt',150)">大餐 ¥150</span>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>备注（可选）</label>
+        <input type="text" id="fnNote" placeholder="例如：吃烤肉 / 包夜 / 足疗" />
+      </div>
+      <button class="btn btn-amber" onclick="submitFun()">－ 核销下馆子基金</button>
+    </div>
+
+    <!-- 最近记录 -->
+    <div class="card">
+      <div class="card-title"><span>本月最近记录</span><span id="recentCount" style="font-size:12px;color:var(--muted);font-weight:500;"></span></div>
+      <ul id="recentList" class="tx-list"></ul>
+    </div>
+  </section>
+
+  <!-- ================= 页 2：预算与日均监控 ================= -->
+  <section id="page-budget" class="page">
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-label">月度总收入</div><div class="kpi-val" id="bIncome">¥0</div><div class="kpi-sub" id="bTargetSub"></div></div>
+      <div class="kpi"><div class="kpi-label">本月实际已花</div><div class="kpi-val" id="bActual">¥0</div><div class="kpi-sub" id="bBudgetSub"></div></div>
+      <div class="kpi"><div class="kpi-label">保底储蓄后可花</div><div class="kpi-val" id="bSafeRem">¥0</div><div class="kpi-sub" id="bSafeDaily"></div></div>
+      <div class="kpi"><div class="kpi-label">餐饮日均剩余</div><div class="kpi-val c-blue" id="bFoodDaily">¥0</div><div class="kpi-sub" id="bFoodSub"></div></div>
+    </div>
+
+    <div id="budgetStatusBanner" class="banner success"></div>
+
+    <div class="card">
+      <div class="card-title"><span>各项预算执行进度</span><span style="font-size:11.5px;color:var(--muted);font-weight:500;">80%变黄 · 超支变红</span></div>
+      <div id="budgetProgressList"></div>
+    </div>
+  </section>
+
+  <!-- ================= 页 3：众包与下馆子基金 ================= -->
+  <section id="page-side" class="page">
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-label">本月众包净赚</div><div class="kpi-val c-ok" id="sMonthNet">¥0</div><div class="kpi-sub" id="sMonthSub"></div></div>
+      <div class="kpi"><div class="kpi-label">里程与净单价</div><div class="kpi-val c-blue" id="sKm">0 km</div><div class="kpi-sub" id="sUnit"></div></div>
+      <div class="kpi"><div class="kpi-label">下馆子基金余额</div><div class="kpi-val" id="sFunBal">¥0</div><div class="kpi-sub" id="sFunSub"></div></div>
+      <div class="kpi"><div class="kpi-label">贴补主账本储蓄</div><div class="kpi-val" id="sBonus">¥0</div><div class="kpi-sub" id="sBonusSub"></div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>下馆子基金进度（累计结转）</span></div>
+      <div id="funGoalText" style="font-size:12.5px;font-weight:600;margin-bottom:8px;"></div>
+      <div class="prog-track" style="height:10px;margin-bottom:12px;"><div id="funGoalBar" class="prog-fill" style="width:0%;background:var(--accent);"></div></div>
+      <div class="form-2col" style="margin-bottom:0;">
+        <div><label>划入下馆子比例 (%)</label><input type="number" id="setFunRatio" min="0" max="100" step="5" onchange="saveSideSettings()" /></div>
+        <div><label>阶段小目标 (¥)</label><input type="number" id="setFunGoal" min="10" step="50" onchange="saveSideSettings()" /></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>每日净赚（蓝虚线 = ¥40 饭钱线）</span></div>
+      <div id="sideChartWrap" style="width:100%;overflow-x:auto;"></div>
+      <div id="platCompare" style="margin-top:10px;padding-top:10px;border-top:1px solid #eeeeee;font-size:12px;color:var(--muted);line-height:1.6;"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>本月跑单与享乐明细</span></div>
+      <ul id="sideLogsList" class="tx-list"></ul>
+    </div>
+  </section>
+
+  <!-- ================= 页 4：同步与预算设置 ================= -->
+  <section id="page-sync" class="page">
+    <div class="card">
+      <div class="card-title"><span>与电脑端同步（budget_desktop.db）</span></div>
+      <p style="margin:0 0 12px;font-size:12.5px;color:var(--muted);line-height:1.5;">
+        点击下方按钮导出同步文件，通过微信/QQ传到电脑，在电脑端「FinFlow」左下角点击<b>「导入手机账单」</b>即可自动去重合并。
+      </p>
+      <button class="btn btn-primary" style="margin-bottom:8px;" onclick="exportSyncJson()">📤 导出同步包（发给电脑端）</button>
+      <button class="btn" style="margin-bottom:8px;" onclick="document.getElementById('importFile').click()">📥 导入/恢复 JSON 备份</button>
+      <input type="file" id="importFile" accept=".json,application/json" style="display:none;" onchange="importJsonFile(event)" />
+      <button class="btn" onclick="copySyncText()">📋 复制同步数据文本（备用）</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>基础收支基准设置</span></div>
+      <div class="form-2col">
+        <div><label>月总收入 (¥)</label><input type="number" id="cfgIncome" step="100" onchange="saveBaseSettings()" /></div>
+        <div><label>核心储蓄目标 (%)</label><input type="number" id="cfgRate" min="0" max="90" step="1" onchange="saveBaseSettings()" /></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>调整预算项目金额</span></div>
+      <div id="budgetEditor"></div>
+      <div style="margin-top:12px;padding-top:12px;border-top:1px solid #eee;">
+        <div class="form-2col">
+          <div>
+            <label>新增项目分类</label>
+            <select id="newItemCat">
+              <option value="住房与水电（固定必要）">住房与水电</option>
+              <option value="餐饮与日常（必要生活）">餐饮与日常</option>
+              <option value="月付、健身与兴趣消费" selected>月付与兴趣</option>
+              <option value="其他自定义支出">其他支出</option>
+            </select>
+          </div>
+          <div><label>金额 (¥)</label><input type="number" id="newItemAmt" value="100" /></div>
+        </div>
+        <div class="form-row"><input type="text" id="newItemName" placeholder="新项目名称（如：理发 / 聚餐）" /></div>
+        <button class="btn" onclick="addBudgetItem()">＋ 添加到预算模板</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- 底部 Fluent 导航栏 -->
+<nav class="tabbar">
+  <button class="tab-btn active" onclick="switchTab('record', this)"><span class="ico">✎</span><span>记一笔</span></button>
+  <button class="tab-btn" onclick="switchTab('budget', this)"><span class="ico">◈</span><span>预算</span></button>
+  <button class="tab-btn" onclick="switchTab('side', this)"><span class="ico">⚡</span><span>众包基金</span></button>
+  <button class="tab-btn" onclick="switchTab('sync', this)"><span class="ico">⇄</span><span>同步设置</span></button>
+</nav>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const STORAGE_KEY = "finflow_mobile_v1";
+
+const DEFAULT_ITEMS = [
+  { category: "住房与水电（固定必要）", name: "月度房租", amount: 1700 },
+  { category: "住房与水电（固定必要）", name: "水电燃气费", amount: 50 },
+  { category: "餐饮与日常（必要生活）", name: "日常餐饮", amount: 1200 },
+  { category: "餐饮与日常（必要生活）", name: "日常喝水", amount: 50 },
+  { category: "餐饮与日常（必要生活）", name: "手机话费", amount: 60 },
+  { category: "月付、健身与兴趣消费", name: "抖音月付还款", amount: 111.8 },
+  { category: "月付、健身与兴趣消费", name: "TLV 小车补款", amount: 400 },
+  { category: "月付、健身与兴趣消费", name: "健身卡", amount: 200 },
+  { category: "月付、健身与兴趣消费", name: "游戏消费", amount: 200 },
+  { category: "月付、健身与兴趣消费", name: "抽烟开销", amount: 200 },
+  { category: "月付、健身与兴趣消费", name: "买彩票", amount: 136 }
+];
+
+function getTodayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return {
+    income: 5400,
+    targetRate: 20,
+    funRatio: 70,
+    funGoal: 200,
+    budgetItems: JSON.parse(JSON.stringify(DEFAULT_ITEMS)),
+    transactions: [],
+    deliveryLogs: [],
+    funSpends: []
+  };
+}
+
+let state = loadState();
+let activeMonth = getTodayStr().slice(0, 7);
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function uid(prefix) {
+  return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 1800);
+}
+
+function setVal(id, v) { document.getElementById(id).value = v; }
+
+function switchTab(name, btn) {
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  document.getElementById("page-" + name).classList.add("active");
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  renderAll();
+}
+
+// 顶部三段切换
+document.querySelectorAll("#recordModeSeg button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#recordModeSeg button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    const mode = btn.dataset.mode;
+    ["expense", "delivery", "fun"].forEach(m => {
+      document.getElementById("form-" + m).style.display = (m === mode) ? "block" : "none";
+    });
+  });
+});
+
+document.getElementById("monthPicker").addEventListener("change", (e) => {
+  if (e.target.value) {
+    activeMonth = e.target.value;
+    renderAll();
+  }
+});
+
+// 初始化日期
+function initDates() {
+  const today = getTodayStr();
+  document.getElementById("monthPicker").value = activeMonth;
+  ["exDate", "dlDate", "fnDate"].forEach(id => document.getElementById(id).value = today);
+}
+
+// 提交三类记录
+function submitExpense() {
+  const txDate = document.getElementById("exDate").value || getTodayStr();
+  const sel = document.getElementById("exItem");
+  const amt = parseFloat(document.getElementById("exAmt").value);
+  const note = document.getElementById("exNote").value.trim();
+  if (!amt || amt <= 0) return showToast("请输入有效金额");
+  const opt = sel.options[sel.selectedIndex];
+  const m = txDate.slice(0, 7);
+  state.transactions.unshift({
+    sync_uid: uid("tx"),
+    month: m,
+    tx_date: txDate,
+    category: opt.dataset.cat,
+    item_name: opt.value,
+    amount: amt,
+    note
+  });
+  activeMonth = m;
+  document.getElementById("monthPicker").value = m;
+  document.getElementById("exAmt").value = "";
+  document.getElementById("exNote").value = "";
+  saveState(); renderAll(); showToast(`已记录 ${opt.value} ¥${amt}`);
+}
+
+function submitDelivery() {
+  const txDate = document.getElementById("dlDate").value || getTodayStr();
+  const plat = document.getElementById("dlPlat").value;
+  const gross = parseFloat(document.getElementById("dlGross").value);
+  const cost = parseFloat(document.getElementById("dlCost").value) || 0;
+  const km = parseFloat(document.getElementById("dlKm").value) || 0;
+  const note = document.getElementById("dlNote").value.trim();
+  if (isNaN(gross) || gross < 0) return showToast("请输入毛收入");
+  const m = txDate.slice(0, 7);
+  state.deliveryLogs.unshift({
+    sync_uid: uid("dl"),
+    month: m,
+    tx_date: txDate,
+    platform: plat,
+    gross, cost, distance_km: km, note
+  });
+  activeMonth = m;
+  document.getElementById("monthPicker").value = m;
+  document.getElementById("dlNote").value = "";
+  saveState(); renderAll(); showToast(`跑单已记！净赚 ¥${(gross - cost).toFixed(1)}`);
+}
+
+function submitFun() {
+  const txDate = document.getElementById("fnDate").value || getTodayStr();
+  const cat = document.getElementById("fnCat").value;
+  const amt = parseFloat(document.getElementById("fnAmt").value);
+  const note = document.getElementById("fnNote").value.trim();
+  if (!amt || amt <= 0) return showToast("请输入享乐金额");
+  const m = txDate.slice(0, 7);
+  state.funSpends.unshift({
+    sync_uid: uid("fn"),
+    month: m,
+    tx_date: txDate,
+    category: cat,
+    amount: amt,
+    note
+  });
+  activeMonth = m;
+  document.getElementById("monthPicker").value = m;
+  document.getElementById("fnAmt").value = "";
+  document.getElementById("fnNote").value = "";
+  saveState(); renderAll(); showToast(`下馆子基金已核销 ¥${amt}`);
+}
+
+function deleteRecord(type, id) {
+  if (!confirm("确定删除这条记录吗？")) return;
+  if (type === "tx") state.transactions = state.transactions.filter(x => x.sync_uid !== id);
+  if (type === "dl") state.deliveryLogs = state.deliveryLogs.filter(x => x.sync_uid !== id);
+  if (type === "fn") state.funSpends = state.funSpends.filter(x => x.sync_uid !== id);
+  saveState(); renderAll(); showToast("已删除");
+}
+
+function getRemainingDays(monthStr) {
+  const [y, m] = monthStr.split("-").map(Number);
+  const total = new Date(y, m, 0).getDate();
+  const now = new Date();
+  if (now.getFullYear() === y && (now.getMonth() + 1) === m) {
+    return Math.max(1, total - now.getDate() + 1);
+  }
+  return total;
+}
+
+function renderAll() {
+  // 填充预算项下拉
+  const sel = document.getElementById("exItem");
+  const prevVal = sel.value;
+  sel.innerHTML = "";
+  state.budgetItems.forEach(it => {
+    const o = document.createElement("option");
+    o.value = it.name; o.dataset.cat = it.category;
+    o.textContent = `${it.name}（¥${it.amount}）`;
+    sel.appendChild(o);
+  });
+  const ext = document.createElement("option");
+  ext.value = "计划外临时支出"; ext.dataset.cat = "其他自定义支出"; ext.textContent = "计划外临时支出";
+  sel.appendChild(ext);
+  if (prevVal) sel.value = prevVal;
+
+  // 计算当月与累计数据
+  const mTx = state.transactions.filter(x => x.month === activeMonth);
+  const mDl = state.deliveryLogs.filter(x => x.month === activeMonth);
+  const mFn = state.funSpends.filter(x => x.month === activeMonth);
+
+  const totalBudget = state.budgetItems.reduce((s, i) => s + Number(i.amount), 0);
+  const totalActual = mTx.reduce((s, i) => s + Number(i.amount), 0);
+  const targetSave = state.income * (state.targetRate / 100);
+  const safeLimit = state.income - targetSave;
+  const safeRem = safeLimit - totalActual;
+  const remDays = getRemainingDays(activeMonth);
+
+  const spentMap = {};
+  mTx.forEach(t => { spentMap[t.item_name] = (spentMap[t.item_name] || 0) + Number(t.amount); });
+
+  const foodItem = state.budgetItems.find(i => i.name.includes("餐饮") || i.name.includes("吃饭"));
+  const foodBudget = foodItem ? Number(foodItem.amount) : 1200;
+  const foodSpent = foodItem ? (spentMap[foodItem.name] || 0) : 0;
+  const foodRem = foodBudget - foodSpent;
+
+  const allNet = state.deliveryLogs.reduce((s, x) => s + (x.gross - x.cost), 0);
+  const allFun = state.funSpends.reduce((s, x) => s + x.amount, 0);
+  const ratio = state.funRatio / 100;
+  const funBal = allNet * ratio - allFun;
+
+  // 页 1 顶部横幅
+  const qb = document.getElementById("quickBanner");
+  qb.className = "banner " + (safeRem < 0 ? "danger" : (funBal >= state.funGoal ? "success" : "info"));
+  qb.textContent = `餐饮余 ¥${foodRem.toFixed(1)}（日均 ¥${Math.max(0, foodRem / remDays).toFixed(1)}） ｜ 下馆子基金余额 ¥${funBal.toFixed(1)}`;
+
+  // 页 1 最近记录
+  const combined = [
+    ...mTx.map(x => ({ type: "tx", date: x.tx_date, title: x.item_name, meta: `${x.tx_date} · ${x.note || x.category.split("（")[0]}`, amt: `-¥${x.amount.toFixed(1)}`, cls: "", uid: x.sync_uid })),
+    ...mDl.map(x => ({ type: "dl", date: x.tx_date, title: `${x.platform} 跑单`, meta: `${x.tx_date} · ${x.distance_km}km · ${x.note || "毛收¥" + x.gross}`, amt: `+¥${(x.gross - x.cost).toFixed(1)}`, cls: "c-ok", uid: x.sync_uid })),
+    ...mFn.map(x => ({ type: "fn", date: x.tx_date, title: `下馆子 · ${x.category}`, meta: `${x.tx_date} · ${x.note || "享乐核销"}`, amt: `-¥${x.amount.toFixed(1)}`, cls: "c-warn", uid: x.sync_uid }))
+  ].sort((a, b) => b.date.localeCompare(a.date));
+
+  document.getElementById("recentCount").textContent = `共 ${combined.length} 笔`;
+  const rList = document.getElementById("recentList");
+  rList.innerHTML = combined.length ? combined.slice(0, 10).map(r => `
+    <li class="tx-row">
+      <div><div class="tx-main">${r.title}</div><div class="tx-meta">${r.meta}</div></div>
+      <div class="tx-right"><span class="tx-amt ${r.cls}">${r.amt}</span><button class="btn-danger-sm" onclick="deleteRecord('${r.type}','${r.uid}')">删</button></div>
+    </li>
+  `).join("") : `<div class="empty">本月暂无记录，记下第一笔吧</div>`;
+
+  // 页 2 预算监控
+  document.getElementById("bIncome").textContent = `¥${state.income.toFixed(0)}`;
+  document.getElementById("bTargetSub").textContent = `储蓄目标 ${state.targetRate}% (¥${targetSave.toFixed(0)})`;
+  document.getElementById("bActual").textContent = `¥${totalActual.toFixed(1)}`;
+  document.getElementById("bBudgetSub").textContent = `总预算 ¥${totalBudget.toFixed(1)}`;
+  const srEl = document.getElementById("bSafeRem");
+  srEl.textContent = `¥${safeRem.toFixed(1)}`;
+  srEl.className = "kpi-val " + (safeRem < 0 ? "c-bad" : (safeRem < 200 ? "c-warn" : "c-ok"));
+  document.getElementById("bSafeDaily").textContent = `未来 ${remDays} 天日均 ¥${Math.max(0, safeRem / remDays).toFixed(1)}`;
+  document.getElementById("bFoodDaily").textContent = `¥${Math.max(0, foodRem / remDays).toFixed(1)}/天`;
+  document.getElementById("bFoodSub").textContent = `已花 ¥${foodSpent.toFixed(1)} / ¥${foodBudget}`;
+
+  const flexBuf = state.income - totalBudget - targetSave;
+  const bBanner = document.getElementById("budgetStatusBanner");
+  bBanner.className = "banner " + (flexBuf < 0 ? "danger" : (flexBuf < 100 ? "warning" : "success"));
+  bBanner.textContent = flexBuf >= 0
+    ? `按预算执行预计结余 ¥${(state.income - totalBudget).toFixed(1)}（机动容错 ¥${flexBuf.toFixed(1)}）`
+    : `当前预算已挤压储蓄目标 ¥${Math.abs(flexBuf).toFixed(1)}，请注意压缩开支`;
+
+  document.getElementById("budgetProgressList").innerHTML = state.budgetItems.map(it => {
+    const sp = spentMap[it.name] || 0;
+    const pct = it.amount > 0 ? (sp / it.amount * 100) : 0;
+    const col = pct > 100 ? "var(--danger)" : (pct >= 80 ? "var(--warning)" : "var(--success)");
+    const rem = it.amount - sp;
+    return `
+      <div class="prog-item">
+        <div class="prog-head">
+          <span style="font-weight:600;">${it.name}</span>
+          <span style="color:${rem < 0 ? 'var(--danger)' : 'var(--muted)'};">¥${sp.toFixed(1)} / ¥${it.amount}（${rem >= 0 ? '余' : '超'}¥${Math.abs(rem).toFixed(1)}）</span>
+        </div>
+        <div class="prog-track"><div class="prog-fill" style="width:${Math.min(100, pct)}%;background:${col};"></div></div>
+      </div>`;
+  }).join("");
+
+  // 页 3 众包与下馆子基金
+  const mGross = mDl.reduce((s, x) => s + x.gross, 0);
+  const mCost = mDl.reduce((s, x) => s + x.cost, 0);
+  const mNet = mGross - mCost;
+  const mKm = mDl.reduce((s, x) => s + x.distance_km, 0);
+  const mFunSpent = mFn.reduce((s, x) => s + x.amount, 0);
+
+  document.getElementById("sMonthNet").textContent = `¥${mNet.toFixed(1)}`;
+  document.getElementById("sMonthSub").textContent = `毛收 ¥${mGross.toFixed(1)} - 成本 ¥${mCost.toFixed(1)}`;
+  document.getElementById("sKm").textContent = `${mKm.toFixed(1)} km`;
+  document.getElementById("sUnit").textContent = `净均 ¥${mKm > 0 ? (mNet / mKm).toFixed(2) : "0.00"}/km · ${mDl.length}次`;
+  const fbEl = document.getElementById("sFunBal");
+  fbEl.textContent = `¥${funBal.toFixed(1)}`;
+  fbEl.className = "kpi-val " + (funBal >= 0 ? "c-ok" : "c-bad");
+  document.getElementById("sFunSub").textContent = `本月划入 ¥${(mNet * ratio).toFixed(1)} · 已花 ¥${mFunSpent.toFixed(1)}`;
+  document.getElementById("sBonus").textContent = `¥${(mNet * (1 - ratio)).toFixed(1)}`;
+  document.getElementById("sBonusSub").textContent = `按 ${(100 - state.funRatio).toFixed(0)}% 贴补储蓄`;
+
+  document.getElementById("setFunRatio").value = state.funRatio;
+  document.getElementById("setFunGoal").value = state.funGoal;
+  const gPct = Math.max(0, Math.min(100, funBal / Math.max(state.funGoal, 1) * 100));
+  const gBar = document.getElementById("funGoalBar");
+  gBar.style.width = gPct + "%";
+  if (funBal >= state.funGoal) {
+    gBar.style.background = "var(--success)";
+    document.getElementById("funGoalText").textContent = `🎉 已达标（¥${funBal.toFixed(1)} / ¥${state.funGoal}）！去吃饭/网吧/洗脚不动工资卡！`;
+  } else if (funBal < 0) {
+    gBar.style.background = "var(--danger)";
+    document.getElementById("funGoalText").textContent = `⚠️ 基金已透支 ¥${Math.abs(funBal).toFixed(1)}，下班顺路跑两单补回来！`;
+  } else {
+    gBar.style.background = "var(--accent)";
+    const need = state.funGoal - funBal;
+    const estKm = (need / Math.max(ratio, 0.01)) / 2;
+    document.getElementById("funGoalText").textContent = `当前 ¥${funBal.toFixed(1)} / ¥${state.funGoal}（${gPct.toFixed(0)}%）— 差 ¥${need.toFixed(1)}（约再跑 ${estKm.toFixed(0)} km）`;
+  }
+
+  renderSideChart(mDl);
+
+  // 平台对比
+  const pMap = {};
+  mDl.forEach(x => {
+    if (!pMap[x.platform]) pMap[x.platform] = { net: 0, km: 0, cnt: 0 };
+    pMap[x.platform].net += (x.gross - x.cost);
+    pMap[x.platform].km += x.distance_km;
+    pMap[x.platform].cnt += 1;
+  });
+  const pKeys = Object.keys(pMap);
+  document.getElementById("platCompare").innerHTML = pKeys.length
+    ? pKeys.map(k => `• <b>${k}</b>：${pMap[k].cnt}次 ｜ 净赚 ¥${pMap[k].net.toFixed(1)} ｜ 均 ¥${pMap[k].km > 0 ? (pMap[k].net / pMap[k].km).toFixed(2) : "0"}/km`).join("<br>")
+    : "录入美团与蜂鸟跑单后，自动对比两平台真实每公里单价。";
+
+  // 众包页明细
+  const sLogs = [
+    ...mDl.map(x => ({ type: "dl", date: x.tx_date, title: `${x.platform} (${x.distance_km}km)`, meta: `${x.tx_date} · 毛¥${x.gross} 成本¥${x.cost} ${x.note}`, amt: `+¥${(x.gross - x.cost).toFixed(1)}`, cls: "c-ok", uid: x.sync_uid })),
+    ...mFn.map(x => ({ type: "fn", date: x.tx_date, title: `核销 · ${x.category}`, meta: `${x.tx_date} · ${x.note || "下馆子基金"}`, amt: `-¥${x.amount.toFixed(1)}`, cls: "c-warn", uid: x.sync_uid }))
+  ].sort((a, b) => b.date.localeCompare(a.date));
+
+  document.getElementById("sideLogsList").innerHTML = sLogs.length ? sLogs.map(r => `
+    <li class="tx-row">
+      <div><div class="tx-main">${r.title}</div><div class="tx-meta">${r.meta}</div></div>
+      <div class="tx-right"><span class="tx-amt ${r.cls}">${r.amt}</span><button class="btn-danger-sm" onclick="deleteRecord('${r.type}','${r.uid}')">删</button></div>
+    </li>`).join("") : `<div class="empty">本月还没有跑单或下馆子记录</div>`;
+
+  // 页 4 设置与预算项编辑
+  document.getElementById("cfgIncome").value = state.income;
+  document.getElementById("cfgRate").value = state.targetRate;
+  document.getElementById("budgetEditor").innerHTML = state.budgetItems.map((it, idx) => `
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+      <span style="flex:1;font-size:13px;font-weight:600;">${it.name}</span>
+      <input type="number" style="width:92px;padding:6px 8px;" value="${it.amount}" step="10" onchange="updateBudgetAmt(${idx}, this.value)" />
+      <button class="btn-danger-sm" onclick="removeBudgetItem(${idx})">✕</button>
+    </div>
+  `).join("");
+}
+
+function renderSideChart(mDl) {
+  const wrap = document.getElementById("sideChartWrap");
+  const daily = {};
+  [...mDl].reverse().forEach(x => { daily[x.tx_date] = (daily[x.tx_date] || 0) + (x.gross - x.cost); });
+  const days = Object.keys(daily);
+  if (!days.length) {
+    wrap.innerHTML = `<div class="empty">下班顺路跑够 ¥40 即可点亮今日绿柱</div>`;
+    return;
+  }
+  const vals = days.map(d => daily[d]);
+  const maxV = Math.max(55, ...vals) * 1.15;
+  const h = 150, padB = 24, padT = 18, barW = 28, gap = 18;
+  const w = Math.max(300, days.length * (barW + gap) + 24);
+  const yOf = v => padT + (h - padT - padB) * (1 - Math.max(0, v) / maxV);
+  const lineY = yOf(40);
+
+  let bars = days.map((d, i) => {
+    const v = vals[i];
+    const x = 16 + i * (barW + gap);
+    const y = yOf(v);
+    const bh = Math.max(2, (h - padB) - y);
+    const col = v >= 40 ? "#0f7b0f" : (v >= 0 ? "#ca5010" : "#c42b1c");
+    return `
+      <rect x="${x}" y="${y}" width="${barW}" height="${bh}" rx="4" fill="${col}" />
+      <text x="${x + barW / 2}" y="${y - 4}" text-anchor="middle" font-size="10" fill="#1a1a1a" font-weight="600">¥${v.toFixed(0)}</text>
+      <text x="${x + barW / 2}" y="${h - 6}" text-anchor="middle" font-size="10" fill="#5c5c5c">${d.slice(5)}</text>`;
+  }).join("");
+
+  wrap.innerHTML = `
+    <svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+      <line x1="0" y1="${lineY}" x2="${w}" y2="${lineY}" stroke="#0067c0" stroke-dasharray="4 3" stroke-width="1.3" />
+      <text x="${w - 4}" y="${lineY - 4}" text-anchor="end" font-size="10" fill="#0067c0">¥40 饭钱线</text>
+      ${bars}
+    </svg>`;
+}
+
+function saveSideSettings() {
+  state.funRatio = Math.min(100, Math.max(0, parseFloat(document.getElementById("setFunRatio").value) || 0));
+  state.funGoal = Math.max(10, parseFloat(document.getElementById("setFunGoal").value) || 200);
+  saveState(); renderAll();
+}
+
+function saveBaseSettings() {
+  state.income = Math.max(0, parseFloat(document.getElementById("cfgIncome").value) || 0);
+  state.targetRate = Math.min(90, Math.max(0, parseFloat(document.getElementById("cfgRate").value) || 0));
+  saveState(); renderAll(); showToast("基准设置已更新");
+}
+
+function updateBudgetAmt(idx, val) {
+  state.budgetItems[idx].amount = Math.max(0, parseFloat(val) || 0);
+  saveState(); renderAll();
+}
+
+function removeBudgetItem(idx) {
+  if (!confirm("删除此预算项？")) return;
+  state.budgetItems.splice(idx, 1);
+  saveState(); renderAll();
+}
+
+function addBudgetItem() {
+  const name = document.getElementById("newItemName").value.trim();
+  const amt = parseFloat(document.getElementById("newItemAmt").value) || 0;
+  const cat = document.getElementById("newItemCat").value;
+  if (!name) return showToast("请输入项目名称");
+  state.budgetItems.push({ category: cat, name, amount: amt });
+  document.getElementById("newItemName").value = "";
+  saveState(); renderAll(); showToast("已添加预算项");
+}
+
+function buildSyncPayload() {
+  return {
+    version: 1,
+    exported_at: new Date().toISOString(),
+    income: state.income,
+    targetRate: state.targetRate,
+    funRatio: state.funRatio,
+    funGoal: state.funGoal,
+    budgetItems: state.budgetItems,
+    transactions: state.transactions,
+    delivery_logs: state.deliveryLogs,
+    fun_spends: state.funSpends
+  };
+}
+
+function exportSyncJson() {
+  const payload = JSON.stringify(buildSyncPayload(), null, 2);
+  const blob = new Blob([payload], { type: "application/json;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `finflow_sync_${getTodayStr()}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast("同步文件已下载，发给电脑端导入即可");
+}
+
+function copySyncText() {
+  const txt = JSON.stringify(buildSyncPayload());
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(txt).then(() => showToast("已复制 JSON 文本"));
+  } else {
+    prompt("全选复制以下数据：", txt);
+  }
+}
+
+function importJsonFile(evt) {
+  const file = evt.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const d = JSON.parse(reader.result);
+      const mergeByUid = (cur, inc) => {
+        const seen = new Set(cur.map(x => x.sync_uid));
+        return [...inc.filter(x => x.sync_uid && !seen.has(x.sync_uid)), ...cur];
+      };
+      if (d.transactions) state.transactions = mergeByUid(state.transactions, d.transactions);
+      if (d.delivery_logs) state.deliveryLogs = mergeByUid(state.deliveryLogs, d.delivery_logs);
+      if (d.fun_spends) state.funSpends = mergeByUid(state.funSpends, d.fun_spends);
+      if (d.budgetItems) state.budgetItems = d.budgetItems;
+      if (d.income) state.income = d.income;
+      saveState(); renderAll(); showToast("备份恢复与合并完成");
+    } catch (e) {
+      alert("JSON 格式有误：" + e.message);
+    }
+  };
+  reader.readAsText(file);
+  evt.target.value = "";
+}
+
+initDates();
+renderAll();
+</script>
+</body>
+</html>
