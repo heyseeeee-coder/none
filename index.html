@@ -137,11 +137,15 @@ input:focus, select:focus { border-color: var(--accent); border-bottom-width: 2p
   background: var(--danger-bg); color: var(--danger); border: none;
   padding: 4px 9px; border-radius: 5px; font-size: 12px; font-weight: 600;
 }
+.btn-accent-sm {
+  background: var(--accent-soft); color: var(--accent-text); border: none;
+  padding: 5px 10px; border-radius: 5px; font-size: 12px; font-weight: 600;
+}
 
 /* 进度条 */
 .prog-item { margin-bottom: 11px; }
 .prog-item:last-child { margin-bottom: 0; }
-.prog-head { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 4px; }
+.prog-head { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 4px; gap: 6px; }
 .prog-track { height: 7px; background: #e4e4e4; border-radius: 4px; overflow: hidden; }
 .prog-fill { height: 100%; border-radius: 4px; transition: width .25s ease; }
 
@@ -182,12 +186,12 @@ input:focus, select:focus { border-color: var(--accent); border-bottom-width: 2p
   border-radius: 0 0 3px 3px; background: var(--accent);
 }
 
-/* 简易弹窗提示 */
+/* 弹窗提示 */
 .toast {
   position: fixed; top: 64px; left: 50%; transform: translateX(-50%);
   background: #1a1a1a; color: #fff; padding: 9px 16px; border-radius: 6px;
   font-size: 13px; font-weight: 600; z-index: 99; opacity: 0; pointer-events: none;
-  transition: opacity .2s;
+  transition: opacity .2s; white-space: nowrap;
 }
 .toast.show { opacity: 0.94; }
 .empty { text-align: center; color: var(--muted); padding: 20px 0; font-size: 12.5px; }
@@ -219,7 +223,7 @@ input:focus, select:focus { border-color: var(--accent); border-bottom-width: 2p
       </div>
       <div class="form-row">
         <label>花费金额 (¥)</label>
-        <input type="number" id="exAmt" step="0.1" inputmode="decimal" placeholder="输入金额" />
+        <input type="number" id="exAmt" step="0.01" inputmode="decimal" placeholder="输入金额" />
         <div class="chips">
           <span class="chip" onclick="setVal('exAmt',15)">¥15</span>
           <span class="chip" onclick="setVal('exAmt',20)">¥20</span>
@@ -303,7 +307,7 @@ input:focus, select:focus { border-color: var(--accent); border-bottom-width: 2p
     </div>
   </section>
 
-  <!-- ================= 页 2：预算与日均监控 ================= -->
+  <!-- ================= 页 2：预算与动态月付监控 ================= -->
   <section id="page-budget" class="page">
     <div class="kpi-grid">
       <div class="kpi"><div class="kpi-label">月度总收入</div><div class="kpi-val" id="bIncome">¥0</div><div class="kpi-sub" id="bTargetSub"></div></div>
@@ -313,6 +317,26 @@ input:focus, select:focus { border-color: var(--accent); border-bottom-width: 2p
     </div>
 
     <div id="budgetStatusBanner" class="banner success"></div>
+
+    <!-- 抖音月付动态账单卡片 -->
+    <div class="card">
+      <div class="card-title">
+        <span>💳 抖音月付动态账单</span>
+        <button class="btn-accent-sm" onclick="quickRepayPay()">⚡ 记一笔还款</button>
+      </div>
+      <div class="form-2col">
+        <div>
+          <label id="lblCurPay">本期应还 (¥)</label>
+          <input type="number" id="inCurPay" step="0.01" inputmode="decimal" onchange="updateCurPayDue()" />
+        </div>
+        <div>
+          <label id="lblNextPay">下期应还 (¥)</label>
+          <input type="number" id="inNextPay" step="0.01" inputmode="decimal" placeholder="提前预设" onchange="updateNextPayDue()" />
+        </div>
+      </div>
+      <div id="payBillStat" style="font-size:12.5px;font-weight:600;margin-bottom:6px;"></div>
+      <div class="prog-track"><div id="payBillBar" class="prog-fill" style="width:0%;background:var(--accent);"></div></div>
+    </div>
 
     <div class="card">
       <div class="card-title"><span>各项预算执行进度</span><span style="font-size:11.5px;color:var(--muted);font-weight:500;">80%变黄 · 超支变红</span></div>
@@ -356,7 +380,7 @@ input:focus, select:focus { border-color: var(--accent); border-bottom-width: 2p
     <div class="card">
       <div class="card-title"><span>与电脑端同步（budget_desktop.db）</span></div>
       <p style="margin:0 0 12px;font-size:12.5px;color:var(--muted);line-height:1.5;">
-        点击下方按钮导出同步文件，通过微信/QQ传到电脑，在电脑端「FinFlow」左下角点击<b>「导入手机账单」</b>即可自动去重合并。
+        点击下方按钮导出同步文件，发到电脑后在电脑版 FinFlow 左下角点击<b>「导入手机账单」</b>即可自动去重合并（含各月动态月付金额）。
       </p>
       <button class="btn btn-primary" style="margin-bottom:8px;" onclick="exportSyncJson()">📤 导出同步包（发给电脑端）</button>
       <button class="btn" style="margin-bottom:8px;" onclick="document.getElementById('importFile').click()">📥 导入/恢复 JSON 备份</button>
@@ -373,7 +397,7 @@ input:focus, select:focus { border-color: var(--accent); border-bottom-width: 2p
     </div>
 
     <div class="card">
-      <div class="card-title"><span>调整预算项目金额</span></div>
+      <div class="card-title"><span>调整默认预算模板</span><span style="font-size:11px;color:var(--muted);font-weight:500;">月付建议在预算页按月调</span></div>
       <div id="budgetEditor"></div>
       <div style="margin-top:12px;padding-top:12px;border-top:1px solid #eee;">
         <div class="form-2col">
@@ -407,6 +431,7 @@ input:focus, select:focus { border-color: var(--accent); border-bottom-width: 2p
 
 <script>
 const STORAGE_KEY = "finflow_mobile_v1";
+const PAY_ITEM_NAME = "抖音月付还款";
 
 const DEFAULT_ITEMS = [
   { category: "住房与水电（固定必要）", name: "月度房租", amount: 1700 },
@@ -414,7 +439,7 @@ const DEFAULT_ITEMS = [
   { category: "餐饮与日常（必要生活）", name: "日常餐饮", amount: 1200 },
   { category: "餐饮与日常（必要生活）", name: "日常喝水", amount: 50 },
   { category: "餐饮与日常（必要生活）", name: "手机话费", amount: 60 },
-  { category: "月付、健身与兴趣消费", name: "抖音月付还款", amount: 111.8 },
+  { category: "月付、健身与兴趣消费", name: PAY_ITEM_NAME, amount: 111.8 },
   { category: "月付、健身与兴趣消费", name: "TLV 小车补款", amount: 400 },
   { category: "月付、健身与兴趣消费", name: "健身卡", amount: 200 },
   { category: "月付、健身与兴趣消费", name: "游戏消费", amount: 200 },
@@ -430,13 +455,18 @@ function getTodayStr() {
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (!parsed.monthlyPayDue) parsed.monthlyPayDue = {};
+      return parsed;
+    }
   } catch (e) {}
   return {
     income: 5400,
     targetRate: 20,
     funRatio: 70,
     funGoal: 200,
+    monthlyPayDue: {},
     budgetItems: JSON.parse(JSON.stringify(DEFAULT_ITEMS)),
     transactions: [],
     deliveryLogs: [],
@@ -463,6 +493,77 @@ function showToast(msg) {
 }
 
 function setVal(id, v) { document.getElementById(id).value = v; }
+
+function getNextMonthStr(m) {
+  const [y, mon] = m.split("-").map(Number);
+  return mon === 12 ? `${y + 1}-01` : `${y}-${String(mon + 1).padStart(2, "0")}`;
+}
+
+function getPayDue(m) {
+  if (state.monthlyPayDue && state.monthlyPayDue[m] !== undefined) {
+    return Number(state.monthlyPayDue[m]);
+  }
+  const base = state.budgetItems.find(i => i.name === PAY_ITEM_NAME);
+  return base ? Number(base.amount) : 0;
+}
+
+function getActiveBudgetItems() {
+  return state.budgetItems.map(it =>
+    it.name === PAY_ITEM_NAME ? { ...it, amount: getPayDue(activeMonth) } : it
+  );
+}
+
+function updateCurPayDue() {
+  const raw = parseFloat(document.getElementById("inCurPay").value);
+  const v = isNaN(raw) ? 0 : Math.max(0, raw);
+  state.monthlyPayDue[activeMonth] = v;
+  saveState(); renderAll();
+  showToast(`已更新 ${activeMonth} 月付应还 ¥${v.toFixed(2)}`);
+}
+
+function updateNextPayDue() {
+  const nextM = getNextMonthStr(activeMonth);
+  const rawStr = document.getElementById("inNextPay").value.trim();
+  if (rawStr === "") {
+    delete state.monthlyPayDue[nextM];
+    saveState(); renderAll();
+    showToast(`已清除 ${nextM} 预设`);
+    return;
+  }
+  const raw = parseFloat(rawStr);
+  const v = isNaN(raw) ? 0 : Math.max(0, raw);
+  state.monthlyPayDue[nextM] = v;
+  saveState(); renderAll();
+  showToast(`已预设下期(${nextM})应还 ¥${v.toFixed(2)}`);
+}
+
+function quickRepayPay() {
+  const due = getPayDue(activeMonth);
+  const paid = state.transactions
+    .filter(t => t.month === activeMonth && t.item_name === PAY_ITEM_NAME)
+    .reduce((s, t) => s + Number(t.amount), 0);
+  const rem = Math.max(0, due - paid);
+  const raw = prompt(
+    `本期(${activeMonth})应还 ¥${due.toFixed(2)}，剩余待还 ¥${rem.toFixed(2)}\n请输入本次还款金额：`,
+    rem > 0 ? rem.toFixed(2) : ""
+  );
+  if (raw === null) return;
+  const amt = parseFloat(raw);
+  if (!amt || amt <= 0) return showToast("请输入有效还款金额");
+  const today = getTodayStr();
+  const txDate = today.startsWith(activeMonth) ? today : `${activeMonth}-01`;
+  state.transactions.unshift({
+    sync_uid: uid("tx"),
+    month: activeMonth,
+    tx_date: txDate,
+    category: "月付、健身与兴趣消费",
+    item_name: PAY_ITEM_NAME,
+    amount: amt,
+    note: "月付还款"
+  });
+  saveState(); renderAll();
+  showToast(`已记录月付还款 ¥${amt.toFixed(2)}`);
+}
 
 function switchTab(name, btn) {
   document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
@@ -491,7 +592,6 @@ document.getElementById("monthPicker").addEventListener("change", (e) => {
   }
 });
 
-// 初始化日期
 function initDates() {
   const today = getTodayStr();
   document.getElementById("monthPicker").value = activeMonth;
@@ -586,14 +686,16 @@ function getRemainingDays(monthStr) {
 }
 
 function renderAll() {
+  const curItems = getActiveBudgetItems();
+
   // 填充预算项下拉
   const sel = document.getElementById("exItem");
   const prevVal = sel.value;
   sel.innerHTML = "";
-  state.budgetItems.forEach(it => {
+  curItems.forEach(it => {
     const o = document.createElement("option");
     o.value = it.name; o.dataset.cat = it.category;
-    o.textContent = `${it.name}（¥${it.amount}）`;
+    o.textContent = `${it.name}（¥${Number(it.amount).toFixed(it.name === PAY_ITEM_NAME ? 2 : 0)}）`;
     sel.appendChild(o);
   });
   const ext = document.createElement("option");
@@ -606,7 +708,7 @@ function renderAll() {
   const mDl = state.deliveryLogs.filter(x => x.month === activeMonth);
   const mFn = state.funSpends.filter(x => x.month === activeMonth);
 
-  const totalBudget = state.budgetItems.reduce((s, i) => s + Number(i.amount), 0);
+  const totalBudget = curItems.reduce((s, i) => s + Number(i.amount), 0);
   const totalActual = mTx.reduce((s, i) => s + Number(i.amount), 0);
   const targetSave = state.income * (state.targetRate / 100);
   const safeLimit = state.income - targetSave;
@@ -616,7 +718,7 @@ function renderAll() {
   const spentMap = {};
   mTx.forEach(t => { spentMap[t.item_name] = (spentMap[t.item_name] || 0) + Number(t.amount); });
 
-  const foodItem = state.budgetItems.find(i => i.name.includes("餐饮") || i.name.includes("吃饭"));
+  const foodItem = curItems.find(i => i.name.includes("餐饮") || i.name.includes("吃饭"));
   const foodBudget = foodItem ? Number(foodItem.amount) : 1200;
   const foodSpent = foodItem ? (spentMap[foodItem.name] || 0) : 0;
   const foodRem = foodBudget - foodSpent;
@@ -627,20 +729,23 @@ function renderAll() {
   const funBal = allNet * ratio - allFun;
 
   // 页 1 顶部横幅
+  const curDue = getPayDue(activeMonth);
+  const curPaid = spentMap[PAY_ITEM_NAME] || 0;
+  const curPayRem = Math.max(0, curDue - curPaid);
   const qb = document.getElementById("quickBanner");
   qb.className = "banner " + (safeRem < 0 ? "danger" : (funBal >= state.funGoal ? "success" : "info"));
-  qb.textContent = `餐饮余 ¥${foodRem.toFixed(1)}（日均 ¥${Math.max(0, foodRem / remDays).toFixed(1)}） ｜ 下馆子基金余额 ¥${funBal.toFixed(1)}`;
+  qb.textContent = `餐饮日均 ¥${Math.max(0, foodRem / remDays).toFixed(1)} ｜ 月付待还 ¥${curPayRem.toFixed(2)} ｜ 下馆子余额 ¥${funBal.toFixed(1)}`;
 
   // 页 1 最近记录
   const combined = [
-    ...mTx.map(x => ({ type: "tx", date: x.tx_date, title: x.item_name, meta: `${x.tx_date} · ${x.note || x.category.split("（")[0]}`, amt: `-¥${x.amount.toFixed(1)}`, cls: "", uid: x.sync_uid })),
+    ...mTx.map(x => ({ type: "tx", date: x.tx_date, title: x.item_name, meta: `${x.tx_date} · ${x.note || x.category.split("（")[0]}`, amt: `-¥${Number(x.amount).toFixed(2)}`, cls: "", uid: x.sync_uid })),
     ...mDl.map(x => ({ type: "dl", date: x.tx_date, title: `${x.platform} 跑单`, meta: `${x.tx_date} · ${x.distance_km}km · ${x.note || "毛收¥" + x.gross}`, amt: `+¥${(x.gross - x.cost).toFixed(1)}`, cls: "c-ok", uid: x.sync_uid })),
-    ...mFn.map(x => ({ type: "fn", date: x.tx_date, title: `下馆子 · ${x.category}`, meta: `${x.tx_date} · ${x.note || "享乐核销"}`, amt: `-¥${x.amount.toFixed(1)}`, cls: "c-warn", uid: x.sync_uid }))
+    ...mFn.map(x => ({ type: "fn", date: x.tx_date, title: `下馆子 · ${x.category}`, meta: `${x.tx_date} · ${x.note || "享乐核销"}`, amt: `-¥${Number(x.amount).toFixed(1)}`, cls: "c-warn", uid: x.sync_uid }))
   ].sort((a, b) => b.date.localeCompare(a.date));
 
   document.getElementById("recentCount").textContent = `共 ${combined.length} 笔`;
   const rList = document.getElementById("recentList");
-  rList.innerHTML = combined.length ? combined.slice(0, 10).map(r => `
+  rList.innerHTML = combined.length ? combined.slice(0, 12).map(r => `
     <li class="tx-row">
       <div><div class="tx-main">${r.title}</div><div class="tx-meta">${r.meta}</div></div>
       <div class="tx-right"><span class="tx-amt ${r.cls}">${r.amt}</span><button class="btn-danger-sm" onclick="deleteRecord('${r.type}','${r.uid}')">删</button></div>
@@ -650,8 +755,8 @@ function renderAll() {
   // 页 2 预算监控
   document.getElementById("bIncome").textContent = `¥${state.income.toFixed(0)}`;
   document.getElementById("bTargetSub").textContent = `储蓄目标 ${state.targetRate}% (¥${targetSave.toFixed(0)})`;
-  document.getElementById("bActual").textContent = `¥${totalActual.toFixed(1)}`;
-  document.getElementById("bBudgetSub").textContent = `总预算 ¥${totalBudget.toFixed(1)}`;
+  document.getElementById("bActual").textContent = `¥${totalActual.toFixed(2)}`;
+  document.getElementById("bBudgetSub").textContent = `总预算 ¥${totalBudget.toFixed(2)}`;
   const srEl = document.getElementById("bSafeRem");
   srEl.textContent = `¥${safeRem.toFixed(1)}`;
   srEl.className = "kpi-val " + (safeRem < 0 ? "c-bad" : (safeRem < 200 ? "c-warn" : "c-ok"));
@@ -663,19 +768,37 @@ function renderAll() {
   const bBanner = document.getElementById("budgetStatusBanner");
   bBanner.className = "banner " + (flexBuf < 0 ? "danger" : (flexBuf < 100 ? "warning" : "success"));
   bBanner.textContent = flexBuf >= 0
-    ? `按预算执行预计结余 ¥${(state.income - totalBudget).toFixed(1)}（机动容错 ¥${flexBuf.toFixed(1)}）`
-    : `当前预算已挤压储蓄目标 ¥${Math.abs(flexBuf).toFixed(1)}，请注意压缩开支`;
+    ? `按预算执行预计结余 ¥${(state.income - totalBudget).toFixed(2)}（机动容错 ¥${flexBuf.toFixed(2)}）`
+    : `当前预算已挤压储蓄目标 ¥${Math.abs(flexBuf).toFixed(2)}，请注意压缩开支`;
 
-  document.getElementById("budgetProgressList").innerHTML = state.budgetItems.map(it => {
+  // 页 2 抖音月付动态账单卡片
+  const nextM = getNextMonthStr(activeMonth);
+  const curRemRaw = curDue - curPaid;
+  document.getElementById("lblCurPay").textContent = `本期(${activeMonth.slice(5)}月)应还 (¥)`;
+  document.getElementById("lblNextPay").textContent = `下期(${nextM.slice(5)}月)应还 (¥)`;
+  document.getElementById("inCurPay").value = curDue;
+  document.getElementById("inNextPay").value = state.monthlyPayDue[nextM] !== undefined ? state.monthlyPayDue[nextM] : "";
+  const pPct = curDue > 0 ? Math.min(100, curPaid / curDue * 100) : (curPaid > 0 ? 100 : 0);
+  const pBar = document.getElementById("payBillBar");
+  pBar.style.width = pPct + "%";
+  pBar.style.background = (curRemRaw <= 0 && curDue > 0) ? "var(--success)" : "var(--accent)";
+  document.getElementById("payBillStat").innerHTML = (curRemRaw <= 0 && curDue > 0)
+    ? `<span class="c-ok">已还 ¥${curPaid.toFixed(2)} · ✅ 本期已还清</span>`
+    : `已还 ¥${curPaid.toFixed(2)} ｜ <span class="${curRemRaw > 0 ? 'c-bad' : ''}">待还 ¥${Math.max(0, curRemRaw).toFixed(2)}</span>`;
+
+  // 页 2 各项进度条
+  document.getElementById("budgetProgressList").innerHTML = curItems.map(it => {
     const sp = spentMap[it.name] || 0;
-    const pct = it.amount > 0 ? (sp / it.amount * 100) : 0;
+    const amt = Number(it.amount);
+    const pct = amt > 0 ? (sp / amt * 100) : (sp > 0 ? 100 : 0);
     const col = pct > 100 ? "var(--danger)" : (pct >= 80 ? "var(--warning)" : "var(--success)");
-    const rem = it.amount - sp;
+    const rem = amt - sp;
+    const dec = it.name === PAY_ITEM_NAME ? 2 : 1;
     return `
       <div class="prog-item">
         <div class="prog-head">
           <span style="font-weight:600;">${it.name}</span>
-          <span style="color:${rem < 0 ? 'var(--danger)' : 'var(--muted)'};">¥${sp.toFixed(1)} / ¥${it.amount}（${rem >= 0 ? '余' : '超'}¥${Math.abs(rem).toFixed(1)}）</span>
+          <span style="color:${rem < 0 ? 'var(--danger)' : 'var(--muted)'};">¥${sp.toFixed(dec)} / ¥${amt.toFixed(dec)}（${rem >= 0 ? '余' : '超'}¥${Math.abs(rem).toFixed(dec)}）</span>
         </div>
         <div class="prog-track"><div class="prog-fill" style="width:${Math.min(100, pct)}%;background:${col};"></div></div>
       </div>`;
@@ -735,7 +858,7 @@ function renderAll() {
   // 众包页明细
   const sLogs = [
     ...mDl.map(x => ({ type: "dl", date: x.tx_date, title: `${x.platform} (${x.distance_km}km)`, meta: `${x.tx_date} · 毛¥${x.gross} 成本¥${x.cost} ${x.note}`, amt: `+¥${(x.gross - x.cost).toFixed(1)}`, cls: "c-ok", uid: x.sync_uid })),
-    ...mFn.map(x => ({ type: "fn", date: x.tx_date, title: `核销 · ${x.category}`, meta: `${x.tx_date} · ${x.note || "下馆子基金"}`, amt: `-¥${x.amount.toFixed(1)}`, cls: "c-warn", uid: x.sync_uid }))
+    ...mFn.map(x => ({ type: "fn", date: x.tx_date, title: `核销 · ${x.category}`, meta: `${x.tx_date} · ${x.note || "下馆子基金"}`, amt: `-¥${Number(x.amount).toFixed(1)}`, cls: "c-warn", uid: x.sync_uid }))
   ].sort((a, b) => b.date.localeCompare(a.date));
 
   document.getElementById("sideLogsList").innerHTML = sLogs.length ? sLogs.map(r => `
@@ -744,7 +867,7 @@ function renderAll() {
       <div class="tx-right"><span class="tx-amt ${r.cls}">${r.amt}</span><button class="btn-danger-sm" onclick="deleteRecord('${r.type}','${r.uid}')">删</button></div>
     </li>`).join("") : `<div class="empty">本月还没有跑单或下馆子记录</div>`;
 
-  // 页 4 设置与预算项编辑
+  // 页 4 设置与默认模板编辑
   document.getElementById("cfgIncome").value = state.income;
   document.getElementById("cfgRate").value = state.targetRate;
   document.getElementById("budgetEditor").innerHTML = state.budgetItems.map((it, idx) => `
@@ -827,12 +950,13 @@ function addBudgetItem() {
 
 function buildSyncPayload() {
   return {
-    version: 1,
+    version: 2,
     exported_at: new Date().toISOString(),
     income: state.income,
     targetRate: state.targetRate,
     funRatio: state.funRatio,
     funGoal: state.funGoal,
+    monthly_pay_due: state.monthlyPayDue,
     budgetItems: state.budgetItems,
     transactions: state.transactions,
     delivery_logs: state.deliveryLogs,
@@ -874,6 +998,7 @@ function importJsonFile(evt) {
       if (d.transactions) state.transactions = mergeByUid(state.transactions, d.transactions);
       if (d.delivery_logs) state.deliveryLogs = mergeByUid(state.deliveryLogs, d.delivery_logs);
       if (d.fun_spends) state.funSpends = mergeByUid(state.funSpends, d.fun_spends);
+      if (d.monthly_pay_due) state.monthlyPayDue = { ...state.monthlyPayDue, ...d.monthly_pay_due };
       if (d.budgetItems) state.budgetItems = d.budgetItems;
       if (d.income) state.income = d.income;
       saveState(); renderAll(); showToast("备份恢复与合并完成");
